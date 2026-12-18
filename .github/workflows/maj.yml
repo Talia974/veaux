@@ -1,0 +1,98 @@
+name: Mise à jour
+on:
+  push:
+    paths: [.github/workflows/maj.yml]
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --break-system-packages pillow
+      - shell: python
+        run: |
+          # Met à jour la page de l'appli et dessine les icônes. Se lance dans le dossier de l'appli.
+          from PIL import Image, ImageDraw
+          def maj(p, paires):
+              s = open(p, encoding="utf-8").read()
+              for a, b, *n in paires:
+                  assert s.count(a) == (n[0] if n else 1), (s.count(a), a)
+                  s = s.replace(a, b)
+              open(p, "w", encoding="utf-8").write(s)
+          i = open("index.html", encoding="utf-8").read()
+          d, f = i.index("<script>\n// Icône"), i.index("</script>\n</head>")
+          open("index.html", "w", encoding="utf-8").write(i[:d] + i[f + 10:])
+          maj("index.html", [
+            ('<title>', '<link rel="icon" href="icone-39433d.png">\n<link rel="apple-touch-icon" href="icone-39433d.png">\n<title>'),
+            ('content="#1d4a36"', 'content="#39433d"'),
+            (':root{--fond:#e9eeea;--carte:#fff;--encre:#14231b;--doux:#4f6156;--trait:#c3cfc6;--vert:#1d4a36;--vert2:#dcebe1;',
+             '/* Les teintes --bande à --trait sont calculées par teinter(), à partir de la couleur de l\'élevage */\n:root{--carte:#fff;--encre:#1a1f1c;--bande:#39433d;--sur:#fff;--fonce:#39433d;--doux:#4c5551;--bord:#7d8782;--fond:#e7e8e8;--clair:#d3d5d4;--trait:#c3c6c4;'),
+            ('header{background:var(--vert);color:#fff;', 'header{background:var(--bande);color:var(--sur);'),
+            ('margin:0 0 12px;color:#fff}.ferme b', 'margin:0 0 12px}.ferme b'),
+            ('border:0;color:#fff;font-weight:600;padding:10px 12px', 'border:0;color:var(--sur);font-weight:600;padding:10px 12px'),
+            ('background:var(--vert2)', 'background:var(--clair)'),
+            ('#etat.attente{background:#ffe3a6}', '#etat.attente{background:#ffb454}'),
+            ('border-radius:12px;background:var(--vert);color:#fff;', 'border-radius:12px;background:var(--bande);color:var(--sur);'),
+            ('{background:var(--vert);border-color:var(--vert);color:#fff}', '{background:var(--bande);border-color:var(--bande);color:var(--sur)}'),
+            ('.pesee .ajout{background:var(--vert);color:#fff;', '.pesee .ajout{background:var(--bande);color:var(--sur);'),
+            ('.plein.noir{background:#39433d;margin-top:14px}.plein.danger{background:var(--rouge);margin-top:14px}', '.plein.noir{background:#39433d;color:#fff;margin-top:14px}.plein.danger{background:var(--rouge);color:#fff;margin-top:14px}'),
+            ('color:#4f6156;', 'color:var(--doux);'), ('color:#5c6d63;', 'color:var(--doux);'),
+            ('#7d8f84', 'var(--bord)', 4), ('var(--vert)', 'var(--fonce)', 3),
+            ('''  const couleur = choix ? "#39433d" : (e ? e.couleur : base.couleur) || "#1d4a36";
+            document.documentElement.style.setProperty("--vert", couleur);
+            $("meta[name=theme-color]").content = couleur;
+          ''', '''  teinter(choix ? NOIR : (e ? e.couleur : base.couleur) || "#39433d");
+            // Icône sur l'écran du téléphone : noire pour l'équipe, couleur de l'élevage pour un éleveur
+            for (const l of document.querySelectorAll("link[rel$=icon]")) l.href = "icone-" + (equipe ? NOIR : base.couleur || "#39433d").slice(1) + ".png";
+          '''),
+            ('const boucle = v =>', '''// Toutes les teintes de la page viennent d'une seule couleur.
+          const NOIR = "#1a1a1a"; // couleur de l'équipe
+          const melange = (a, b, part) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("");
+          const clarte = h => { const [r, v, b] = [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * v + .0722 * b; };
+          const texteSur = h => clarte(h) > .25 ? "#1a1a1a" : "#ffffff"; // texte noir sur une couleur claire (jaune)
+          function teinter(h) {
+            const fonce = clarte(h) > .16 ? melange(h, "#000000", .42) : h; // une couleur claire est assombrie pour rester lisible sur du blanc
+            const t = { bande: h, sur: texteSur(h), fonce, doux: melange(fonce, "#555555", .4), bord: melange(fonce, "#909090", .35), fond: melange(h, "#ffffff", .12), clair: melange(h, "#ffffff", .24), trait: melange(h, "#ffffff", .34) };
+            for (const k in t) document.documentElement.style.setProperty("--" + k, t[k]);
+            $("meta[name=theme-color]").content = h;
+          }
+          const boucle = v =>'''),
+            ('''esc(e.couleur) + '"><b>\'''', '''esc(e.couleur) + ";color:" + texteSur(e.couleur) + '"><b>\''''),
+          ])
+          maj("sw.js", [
+            ("// Elle s'affiche depuis le téléphone, puis se met à jour en arrière-plan :\n// une modification apparaît donc à la deuxième ouverture.\n",
+             "// Avec du réseau, elle prend la version en ligne. Sans réseau, ou s'il est trop lent\n// (plus de 3 secondes), elle prend la version gardée sur le téléphone.\n"),
+            ("  e.respondWith(caches.match(cle).then(r => r || reseau));\n",
+             "  const garde = () => caches.match(cle);\n  const lent = new Promise(ok => setTimeout(ok, 3000)).then(garde).then(r => r || reseau);\n  e.respondWith(Promise.race([reseau, lent]).then(r => r.ok ? r : garde().then(g => g || r)).catch(() => garde().then(r => r || Response.error())));\n"),
+          ])
+          p='index.html';s=open(p).read()
+          def r(a,b):
+              global s
+              assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+          r('const clarte = h =>','''// Même teinte, plus claire : l = 1 donne du blanc
+          const nuance = (h, l) => {
+            const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(...c), m = Math.min(...c), L = (M + m) / 2;
+            const k = M === m ? 0 : (1 - l) / (L > .5 ? 1 - L : L); // garde la saturation
+            return "#" + c.map(x => Math.round(255 * Math.min(1, Math.max(0, l + (x - L) * k))).toString(16).padStart(2, "0")).join("");
+          };
+          const clarte = h =>''')
+          r('fond: melange(h, "#ffffff", .12), clair: melange(h, "#ffffff", .24), trait: melange(h, "#ffffff", .34)','fond: nuance(h, .93), clair: nuance(h, .85), trait: nuance(h, .76)')
+          open(p,'w').write(s)
+          # Icônes : la boucle d'oreille, sur un fond de chaque couleur
+          for h in "1a1a1a 39433d 1d4a36 f2c200 1f4e9c 6b2fa0 b34700 b0246b 0b6e75 6b4423 7d1f2d 0b72b5".split():
+              k = 8
+              m = Image.new("RGB", (180 * k, 180 * k), "#" + h); g = ImageDraw.Draw(m)
+              r = lambda *c, **o: g.rectangle([x * k for x in c], **o)
+              if h == "f2c200":  # sur le jaune, un bord blanc détache la boucle
+                  g.pieslice([36 * k, 26 * k, 144 * k, 134 * k], 180, 360, fill="#fff"); r(36, 80, 144, 154, fill="#fff")
+              g.pieslice([42 * k, 32 * k, 138 * k, 128 * k], 180, 360, fill="#f4a27c"); r(42, 80, 138, 148, fill="#f4a27c")
+              g.ellipse([81 * k, 48 * k, 99 * k, 66 * k], fill="#7a3313")
+              r(60, 90, 120, 100, fill="#14231b"); r(60, 114, 120, 124, fill="#14231b")
+              m.resize((360, 360), Image.LANCZOS).save("icone-" + h + ".png")
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html sw.js icone-*.png
+          git commit -m "Nuances par élevage et icônes de couleur"
+          git push
