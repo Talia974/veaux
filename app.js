@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- QUESTIONS : c'est ici qu'on modifie les textes et les choix ---------- */
 const ON = ["Oui", "Non"], ONS = ["Oui", "Non", "Je ne sais pas"];
-const RACES = ["Salers", "Aubrac", "Charolaise", "Limousine", "Croisé"];
+const RACES = ["Salers", "Limousine", "Aubrac"]; // « Autre » est ajouté tout seul, avec une case pour préciser
 const MOTIFS = ["Diarrhée", "Toux / respiration", "Nombril"];
 const SECTIONS = {
   veau: { titre: "🐮 Identité du veau", champs: [
@@ -16,7 +16,6 @@ const SECTIONS = {
     { c: "raceMere", q: "Race de la mère", t: "choix", o: RACES, autre: true },
     { c: "primipare", q: "Primipare ?", t: "choix", o: ON, aide: "Oui si c'est son premier vêlage." },
     { c: "vaccinee", q: "Vaccinée contre les diarrhées néonatales ?", t: "choix", o: ONS, aide: "Oui seulement si le protocole du vaccin a été respecté." },
-    { c: "infosVaccin", q: "Informations sur le vaccin", t: "long", aide: "Par exemple : nom du vaccin, date des injections.", si: v => v.vaccinee === "Oui" },
     { c: "suppMere", q: "Supplémentée pendant la gestation ?", t: "choix", o: ON },
     { c: "suppForme", q: "Sous quelle forme ?", t: "texte", aide: "Par exemple : bolus, seau, poudre, injection.", si: v => v.suppMere === "Oui" },
     { c: "suppQuand", q: "Quand ?", t: "texte", aide: "Par exemple : 1 mois avant le vêlage.", si: v => v.suppMere === "Oui" } ] },
