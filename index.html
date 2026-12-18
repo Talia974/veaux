@@ -8,70 +8,61 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes veaux">
-<meta name="theme-color" content="#1d4a36">
+<meta name="theme-color" content="#39433d">
+<link rel="icon" href="icone-39433d.png">
+<link rel="apple-touch-icon" href="icone-39433d.png">
 <title>Mes veaux</title>
 <style>
-:root{--fond:#e9eeea;--carte:#fff;--encre:#14231b;--doux:#4f6156;--trait:#c3cfc6;--vert:#1d4a36;--vert2:#dcebe1;--boucle:#f4a27c;--boucle2:#7a3313;--rouge:#a3231c}
+/* Les teintes --bande à --trait sont calculées par teinter(), à partir de la couleur de l'élevage */
+:root{--carte:#fff;--encre:#1a1f1c;--bande:#39433d;--sur:#fff;--fonce:#39433d;--doux:#4c5551;--bord:#7d8782;--fond:#e7e8e8;--clair:#d3d5d4;--trait:#c3c6c4;--boucle:#f4a27c;--boucle2:#7a3313;--rouge:#a3231c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fond);color:var(--encre);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #e07b48;outline-offset:2px}
-header{background:var(--vert);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+header{background:var(--bande);color:var(--sur);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
 .l{max-width:620px;margin:auto}
 header .l{display:flex;align-items:center;gap:12px}
 header h1{font-size:22px;line-height:1.2;margin:0;flex:1;overflow-wrap:anywhere}
 .ou{display:block;font-size:15px;font-weight:600;opacity:.92;margin-bottom:2px}
-.ferme{width:100%;min-height:76px;display:flex;align-items:center;gap:14px;text-align:left;border:0;border-radius:14px;padding:14px 18px;margin:0 0 12px;color:#fff}.ferme b{flex:1;font-size:21px;overflow-wrap:anywhere}.ferme span{font-size:16px;font-weight:600;white-space:nowrap}
-.retour{background:none;border:0;color:#fff;font-weight:600;padding:10px 12px 10px 0;min-height:48px}
-#etat{font-size:16px;font-weight:600;padding:10px 16px;background:var(--vert2);width:100%;border:0;display:block;text-align:center}
-#etat.attente{background:#ffe3a6}#etat.erreur{background:#f7d0cb}
+.ferme{width:100%;min-height:76px;display:flex;align-items:center;gap:14px;text-align:left;border:0;border-radius:14px;padding:14px 18px;margin:0 0 12px}.ferme b{flex:1;font-size:21px;overflow-wrap:anywhere}.ferme span{font-size:16px;font-weight:600;white-space:nowrap}
+.retour{background:none;border:0;color:var(--sur);font-weight:600;padding:10px 12px 10px 0;min-height:48px}
+#etat{font-size:16px;font-weight:600;padding:10px 16px;background:var(--clair);width:100%;border:0;display:block;text-align:center}
+#etat.attente{background:#ffb454}#etat.erreur{background:#f7d0cb}
 main{padding:16px 16px 130px}
-.plein{width:100%;min-height:60px;border:0;border-radius:12px;background:var(--vert);color:#fff;font-weight:700;font-size:20px;padding:12px 16px}
-.lien{width:100%;min-height:52px;border:0;background:none;text-decoration:underline;color:var(--vert);font-weight:600}
+.plein{width:100%;min-height:60px;border:0;border-radius:12px;background:var(--bande);color:var(--sur);font-weight:700;font-size:20px;padding:12px 16px}
+.lien{width:100%;min-height:52px;border:0;background:none;text-decoration:underline;color:var(--fonce);font-weight:600}
 label.q,.q{display:block;font-weight:700;margin:0 0 8px}
 .aide{color:var(--doux);font-size:16px;margin:-4px 0 8px;font-weight:400}
 .champ{margin:0 0 26px}
-input,textarea{width:100%;min-height:56px;border:2px solid #7d8f84;border-radius:10px;background:#fff;padding:12px 14px;font-size:20px}
+input,textarea{width:100%;min-height:56px;border:2px solid var(--bord);border-radius:10px;background:#fff;padding:12px 14px;font-size:20px}
 textarea{min-height:96px;resize:vertical}
 input[type=date]{-webkit-appearance:none;appearance:none}
-.recherche{margin:20px 0 14px;position:relative}.recherche input{min-height:72px}.recherche label{position:absolute;left:16px;right:16px;top:0;height:72px;display:none;flex-direction:column;justify-content:center;pointer-events:none;color:#4f6156;font-size:15px;line-height:1.3}.recherche label b{font-size:18px;font-weight:600}.recherche input:placeholder-shown+label{display:flex}
+.recherche{margin:20px 0 14px;position:relative}.recherche input{min-height:72px}.recherche label{position:absolute;left:16px;right:16px;top:0;height:72px;display:none;flex-direction:column;justify-content:center;pointer-events:none;color:var(--doux);font-size:15px;line-height:1.3}.recherche label b{font-size:18px;font-weight:600}.recherche input:placeholder-shown+label{display:flex}
 .choix{display:flex;flex-wrap:wrap;gap:10px}
-.choix button{flex:1 1 auto;min-width:96px;min-height:56px;border:2px solid #7d8f84;border-radius:10px;background:#fff;font-weight:600;padding:8px 14px}
-.choix button[aria-pressed=true]{background:var(--vert);border-color:var(--vert);color:#fff}
+.choix button{flex:1 1 auto;min-width:96px;min-height:56px;border:2px solid var(--bord);border-radius:10px;background:#fff;font-weight:600;padding:8px 14px}
+.choix button[aria-pressed=true]{background:var(--bande);border-color:var(--bande);color:var(--sur)}
 .erreurChamp{color:var(--rouge);font-weight:600;margin:8px 0 0}
 .veau{width:100%;display:flex;gap:14px;align-items:center;text-align:left;background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:12px;margin:0 0 10px}
 .veau .t{flex:1;min-width:0}.veau p{margin:0;font-size:17px}.veau .m{color:var(--doux);font-size:16px;overflow-wrap:anywhere}
 /* La boucle d'oreille : repère visuel du veau */
 .boucle{position:relative;flex:none;width:82px;min-height:70px;background:var(--boucle);border-radius:26px 26px 10px 10px;padding:24px 4px 8px;text-align:center;font-weight:800;font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
 .boucle:before{content:"";position:absolute;top:8px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--boucle2)}
-.boucle.vide{background:#fff;border:2px dashed #7d8f84;font-size:14px;font-weight:600;padding-top:22px}
-.boucle.vide:before{background:#7d8f84}
+.boucle.vide{background:#fff;border:2px dashed var(--bord);font-size:14px;font-weight:600;padding-top:22px}
+.boucle.vide:before{background:var(--bord)}
 .etq{display:inline-block;background:#ffe3a6;border-radius:6px;padding:2px 8px;font-size:15px;font-weight:600;margin:6px 6px 0 0}
 .etq.noir{background:#39433d;color:#fff}
 .vide-liste{text-align:center;color:var(--doux);padding:26px 10px}
 .entete{display:flex;gap:16px;align-items:center;margin-bottom:18px}.entete p{margin:0}.entete .n{font-weight:700;overflow-wrap:anywhere}
 .section{width:100%;text-align:left;background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px 16px;margin:0 0 10px;display:block}
-.section b{display:flex;justify-content:space-between;gap:10px;font-size:20px}.section b span{color:var(--vert);font-size:16px;text-decoration:underline;font-weight:600;align-self:center}
+.section b{display:flex;justify-content:space-between;gap:10px;font-size:20px}.section b span{color:var(--fonce);font-size:16px;text-decoration:underline;font-weight:600;align-self:center}
 .section small{display:block;font-size:16px;color:var(--doux);margin-top:4px;overflow-wrap:anywhere;white-space:pre-line}
-.plein.noir{background:#39433d;margin-top:14px}.plein.danger{background:var(--rouge);margin-top:14px}.lien.rouge{color:var(--rouge);margin-top:14px}.section.deces{background:#39433d;color:#fff}.section.deces small,.section.deces b span{color:#fff}
-.pesee{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:none;border:0;border-top:1px solid var(--trait);min-height:66px;padding:8px 0}.section b+.pesee{margin-top:10px}.pesee .t{flex:1}.pesee strong{font-weight:600}.pesee .kg{font-weight:800;font-size:20px;white-space:nowrap}.pesee u{color:var(--vert);font-size:16px;font-weight:600}.pesee .ajout{background:var(--vert);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;white-space:nowrap}input::placeholder{color:#5c6d63;opacity:1}
+.plein.noir{background:#39433d;color:#fff;margin-top:14px}.plein.danger{background:var(--rouge);color:#fff;margin-top:14px}.lien.rouge{color:var(--rouge);margin-top:14px}.section.deces{background:#39433d;color:#fff}.section.deces small,.section.deces b span{color:#fff}
+.pesee{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:none;border:0;border-top:1px solid var(--trait);min-height:66px;padding:8px 0}.section b+.pesee{margin-top:10px}.pesee .t{flex:1}.pesee strong{font-weight:600}.pesee .kg{font-weight:800;font-size:20px;white-space:nowrap}.pesee u{color:var(--fonce);font-size:16px;font-weight:600}.pesee .ajout{background:var(--bande);color:var(--sur);border-radius:10px;padding:10px 14px;font-weight:700;white-space:nowrap}input::placeholder{color:var(--doux);opacity:1}
 .bas{position:fixed;left:0;right:0;bottom:0;background:var(--fond);border-top:1px solid var(--trait);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .etape{color:var(--doux);font-weight:600;margin:0 0 16px}
 .msg{background:#fff;border-radius:14px;padding:20px}
 </style>
-<script>
-// Icône de l'appli (une boucle d'oreille), dessinée ici pour ne dépendre d'aucune image
-{
-  const t = document.createElement("canvas"), g = t.getContext("2d");
-  t.width = t.height = 180;
-  g.fillStyle = "#1d4a36"; g.fillRect(0, 0, 180, 180);
-  g.fillStyle = "#f4a27c"; g.beginPath(); g.arc(90, 80, 48, Math.PI, 0); g.lineTo(138, 148); g.lineTo(42, 148); g.fill();
-  g.fillStyle = "#7a3313"; g.beginPath(); g.arc(90, 57, 9, 0, 7); g.fill();
-  g.fillStyle = "#14231b"; g.fillRect(60, 90, 60, 10); g.fillRect(60, 114, 60, 10);
-  for (const rel of ["icon", "apple-touch-icon"]) document.head.append(Object.assign(document.createElement("link"), { rel, href: t.toDataURL() }));
-}
-</script>
 </head>
 <body>
 <header><div class="l" id="tete"></div></header>
@@ -239,12 +230,29 @@ let brouillon = null, route = "", filtre = "";
 const aller = h => { location.hash = h; };
 function tete(titre, retour) {
   const e = equipe && ferme(ici), choix = equipe && !e; // choix = écran où l'équipe choisit l'élevage
-  const couleur = choix ? "#39433d" : (e ? e.couleur : base.couleur) || "#1d4a36";
-  document.documentElement.style.setProperty("--vert", couleur);
-  $("meta[name=theme-color]").content = couleur;
+  teinter(choix ? NOIR : (e ? e.couleur : base.couleur) || "#39433d");
+  // Icône sur l'écran du téléphone : noire pour l'équipe, couleur de l'élevage pour un éleveur
+  for (const l of document.querySelectorAll("link[rel$=icon]")) l.href = "icone-" + (equipe ? NOIR : base.couleur || "#39433d").slice(1) + ".png";
   // L'équipe voit toujours dans quel élevage elle saisit.
   $("#tete").innerHTML = (retour ? '<button class="retour" type="button">‹ ' + (equipe && retour === "/" ? "Élevages" : "Retour") + "</button>" : "") + "<h1>" + (e && titre !== e.nom ? '<span class="ou">' + esc(e.nom) + "</span>" : "") + esc(titre) + "</h1>";
   if (retour) $(".retour").onclick = () => aller(retour);
+}
+// Toutes les teintes de la page viennent d'une seule couleur.
+const NOIR = "#1a1a1a"; // couleur de l'équipe
+const melange = (a, b, part) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("");
+// Même teinte, plus claire : l = 1 donne du blanc
+const nuance = (h, l) => {
+  const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(...c), m = Math.min(...c), L = (M + m) / 2;
+  const k = M === m ? 0 : (1 - l) / (L > .5 ? 1 - L : L); // garde la saturation
+  return "#" + c.map(x => Math.round(255 * Math.min(1, Math.max(0, l + (x - L) * k))).toString(16).padStart(2, "0")).join("");
+};
+const clarte = h => { const [r, v, b] = [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * v + .0722 * b; };
+const texteSur = h => clarte(h) > .25 ? "#1a1a1a" : "#ffffff"; // texte noir sur une couleur claire (jaune)
+function teinter(h) {
+  const fonce = clarte(h) > .16 ? melange(h, "#000000", .42) : h; // une couleur claire est assombrie pour rester lisible sur du blanc
+  const t = { bande: h, sur: texteSur(h), fonce, doux: melange(fonce, "#555555", .4), bord: melange(fonce, "#909090", .35), fond: nuance(h, .93), clair: nuance(h, .85), trait: nuance(h, .76) };
+  for (const k in t) document.documentElement.style.setProperty("--" + k, t[k]);
+  $("meta[name=theme-color]").content = h;
 }
 const boucle = v => v.numVeau ? '<span class="boucle">' + esc((chiffres(v.numVeau) || v.numVeau).slice(-4)) + "</span>" : '<span class="boucle vide">pas de boucle</span>';
 const mortLe = v => "Mort" + (v.sexe === "Femelle" ? "e" : "") + (fr(v.dateMort) ? " le " + fr(v.dateMort) : "");
@@ -281,7 +289,7 @@ function choisirElevage() {
   const nb = id => [...new Set([...Object.keys(base.veaux), ...Object.keys(base.attente)])].map(veau).filter(v => v?.elevage === id).length;
   tete("Choisir un élevage");
   $("#page").innerHTML = (base.elevages || []).map(e => { const n = nb(e.id);
-    return '<button class="ferme" type="button" data-e="' + esc(e.id) + '" style="background:' + esc(e.couleur) + '"><b>' + esc(e.nom) + "</b><span>" + n + (n > 1 ? " veaux" : " veau") + " ›</span></button>"; }).join("") ||
+    return '<button class="ferme" type="button" data-e="' + esc(e.id) + '" style="background:' + esc(e.couleur) + ";color:" + texteSur(e.couleur) + '"><b>' + esc(e.nom) + "</b><span>" + n + (n > 1 ? " veaux" : " veau") + " ›</span></button>"; }).join("") ||
     '<p class="vide-liste">' + (souci ? "Ouvrez l'appli une première fois avec du réseau." : "Chargement des élevages…") + "</p>";
   document.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { filtre = ""; aller("/e/" + b.dataset.e); });
 }

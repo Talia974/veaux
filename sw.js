@@ -1,6 +1,6 @@
 // Garde l'appli sur le téléphone pour qu'elle s'ouvre sans réseau.
-// Elle s'affiche depuis le téléphone, puis se met à jour en arrière-plan :
-// une modification apparaît donc à la deuxième ouverture.
+// Avec du réseau, elle prend la version en ligne. Sans réseau, ou s'il est trop lent
+// (plus de 3 secondes), elle prend la version gardée sur le téléphone.
 const CACHE = 'suivi-veaux';
 const FICHIERS = ['./', 'config.js'];
 
@@ -24,5 +24,7 @@ self.addEventListener('fetch', e => {
     return r;
   });
   e.waitUntil(reseau.catch(() => {}));
-  e.respondWith(caches.match(cle).then(r => r || reseau));
+  const garde = () => caches.match(cle);
+  const lent = new Promise(ok => setTimeout(ok, 3000)).then(garde).then(r => r || reseau);
+  e.respondWith(Promise.race([reseau, lent]).then(r => r.ok ? r : garde().then(g => g || r)).catch(() => garde().then(r => r || Response.error())));
 });
