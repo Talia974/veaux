@@ -1,8 +1,8 @@
 // Garde l'appli sur le téléphone pour qu'elle s'ouvre sans réseau.
 // Avec du réseau, elle prend la version en ligne. Sans réseau, ou s'il est trop lent
 // (plus de 3 secondes), elle prend la version gardée sur le téléphone.
-const CACHE = 'suivi-veaux';
-const FICHIERS = ['./', 'config.js'];
+const CACHE = 'suivi-veaux-2';
+const FICHIERS = ['./', 'noir/', 'vert/', 'jaune/', 'bleu/', 'violet/', 'orange/', 'rose/', 'turquoise/', 'marron/', 'bordeaux/', 'bleu-ciel/', 'app.css', 'app.js', 'config.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
@@ -12,13 +12,15 @@ self.addEventListener('install', e => {
     }))))
     .then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(l => Promise.all(l.filter(n => n.startsWith('suivi-veaux') && n !== CACHE).map(n => caches.delete(n))))
+  .then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Le code secret (?e=...) n'est jamais écrit dans ce cache.
-  const cle = e.request.mode === 'navigate' ? self.registration.scope : url.origin + url.pathname;
+  if (url.pathname.endsWith('.png')) return; // les icônes viennent toujours directement du site
+  const cle = url.origin + url.pathname; // le code secret (?e=...) n'est jamais écrit dans ce cache
   const reseau = fetch(cle, { cache: 'no-cache' }).then(async r => {
     if (r.ok) await (await caches.open(CACHE)).put(cle, r.clone());
     return r;
