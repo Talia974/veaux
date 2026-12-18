@@ -1,0 +1,89 @@
+name: Pages par couleur
+on:
+  push:
+    paths: [.github/workflows/pages.yml]
+permissions:
+  contents: write
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: which convert || (sudo apt-get update -q && sudo apt-get install -yq imagemagick)
+      - shell: python
+        run: |
+          import os, re, subprocess
+          lire = lambda f: open(f, encoding="utf-8").read()
+          def ecrire(f, t): open(f, "w", encoding="utf-8").write(t)
+          def rempl(s, a, b):
+              assert s.count(a) == 1, a
+              return s.replace(a, b)
+          # 1. index.html séparé : app.css, app.js et une page courte par couleur
+          s = lire("index.html")
+          ecrire("app.css", s[s.index("<style>") + 8:s.index("</style>")])
+          js = s[s.index("<script>\n") + 9:s.index("</script>\n</body>")]
+          corps = s[s.index("<body>") + 7:s.index('<script src="config.js">')]
+          js = js[:js.index("  // Icône sur l'écran")] + js[js.index("  // L'équipe voit toujours"):]
+          js = rempl(js, '|| "#39433d");\n', "|| document.documentElement.dataset.couleur);\n")
+          js = rempl(js, "const NOIR = \"#1a1a1a\"; // couleur de l'équipe\n", '''const NOIR = "#1a1a1a"; // couleur de l'équipe
+          // Chaque couleur a sa page (dossier), qui porte l'icône de cette couleur : l'iPhone lit l'icône dans la page, au chargement.
+          const PAGES = { "#1a1a1a": "noir", "#1d4a36": "vert", "#f2c200": "jaune", "#1f4e9c": "bleu", "#6b2fa0": "violet", "#b34700": "orange", "#b0246b": "rose", "#0b6e75": "turquoise", "#6b4423": "marron", "#7d1f2d": "bordeaux", "#0b72b5": "bleu-ciel" };
+          const RACINE = document.currentScript.src.replace(/app\\.js.*$/, ""), SW = "sw.js?v=4";
+          // Passe à la page de la bonne couleur. Jamais pendant une saisie.
+          function placer() {
+            const page = PAGES[equipe ? NOIR : base.couleur], sw = navigator.serviceWorker?.controller;
+            if (DEMO || !code || !page || page === document.documentElement.dataset.page || brouillon || document.activeElement?.id === "r") return false;
+            if (sw && !sw.scriptURL.endsWith(SW)) return false; // ancienne version encore active : on attend la nouvelle
+            location.replace(RACINE + page + "/?e=" + code + location.hash);
+            return true;
+          }
+          ''')
+          js = rempl(js, "      garder();\n      if (!brouillon && document", "      garder();\n      if (placer()) return;\n      if (!brouillon && document")
+          js = rempl(js, "route = location.hash; etat(); afficher(); synchro();\n", "route = location.hash;\nif (!placer()) { etat(); afficher(); synchro(); }\n")
+          js = rempl(js, '  navigator.serviceWorker?.register("sw.js")', '  navigator.serviceWorker?.addEventListener("controllerchange", placer);\n  navigator.serviceWorker?.register(RACINE + SW)')
+          ecrire("app.js", js)
+          pages = {n: h for h, n in re.findall(r'"#([0-9a-f]{6})": "([a-z-]+)"', js[js.index("const PAGES"):].split("\n")[0])}
+          pages[""] = "39433d"
+          for nom, h in pages.items():
+              r = "../" if nom else ""
+              if nom: os.makedirs(nom, exist_ok=True)
+              ecrire(os.path.join(nom, "index.html"), f'''<!DOCTYPE html>
+          <html lang="fr" data-page="{nom}" data-couleur="#{h}">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+          <meta name="referrer" content="no-referrer">
+          <meta name="robots" content="noindex">
+          <meta name="apple-mobile-web-app-capable" content="yes">
+          <meta name="mobile-web-app-capable" content="yes">
+          <meta name="apple-mobile-web-app-title" content="Mes veaux">
+          <meta name="theme-color" content="#{h}">
+          <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+          <link rel="icon" type="image/png" sizes="360x360" href="{r}icone-{h}.png">
+          <title>Mes veaux</title>
+          <link rel="stylesheet" href="{r}app.css">
+          </head>
+          <body>
+          {corps}<script src="{r}config.js"></script>
+          <script src="{r}app.js"></script>
+          </body>
+          </html>
+          ''')
+              subprocess.run(["convert", "icone-" + h + ".png", "-resize", "180x180", "PNG24:" + os.path.join(nom, "apple-touch-icon.png")], check=True)
+          # 2. mémoire hors ligne : toutes les pages, et jamais les icônes
+          sw = lire("sw.js")
+          sw = rempl(sw, "'suivi-veaux';\nconst FICHIERS = ['./', 'config.js'];", "'suivi-veaux-2';\nconst FICHIERS = ['./', 'noir/', 'vert/', 'jaune/', 'bleu/', 'violet/', 'orange/', 'rose/', 'turquoise/', 'marron/', 'bordeaux/', 'bleu-ciel/', 'app.css', 'app.js', 'config.js'];")
+          sw = rempl(sw, "e.waitUntil(self.clients.claim()));", """e.waitUntil(caches.keys()
+            .then(l => Promise.all(l.filter(n => n.startsWith('suivi-veaux') && n !== CACHE).map(n => caches.delete(n))))
+            .then(() => self.clients.claim())));""")
+          i, j = sw.index("  // Le code secret"), sw.index("  const reseau")
+          sw = sw[:i] + """  if (url.pathname.endsWith('.png')) return; // les icônes viennent toujours directement du site
+            const cle = url.origin + url.pathname; // le code secret (?e=...) n'est jamais écrit dans ce cache
+          """ + sw[j:]
+          ecrire("sw.js", sw)
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Une page par couleur, avec son icône"
+          git push
