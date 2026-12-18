@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes veaux">
 <meta name="theme-color" content="#39433d">
-<link rel="icon" href="icone-39433d.png">
-<link rel="apple-touch-icon" href="icone-39433d.png">
+<link rel="icon" href="icone-39433d.png?v=2">
+<link rel="apple-touch-icon" href="icone-39433d.png?v=2">
 <title>Mes veaux</title>
 <style>
 /* Les teintes --bande à --trait sont calculées par teinter(), à partir de la couleur de l'élevage */
@@ -232,7 +232,7 @@ function tete(titre, retour) {
   const e = equipe && ferme(ici), choix = equipe && !e; // choix = écran où l'équipe choisit l'élevage
   teinter(choix ? NOIR : (e ? e.couleur : base.couleur) || "#39433d");
   // Icône sur l'écran du téléphone : noire pour l'équipe, couleur de l'élevage pour un éleveur
-  for (const l of document.querySelectorAll("link[rel$=icon]")) l.href = "icone-" + (equipe ? NOIR : base.couleur || "#39433d").slice(1) + ".png";
+  for (const l of document.querySelectorAll("link[rel$=icon]")) l.href = "icone-" + (equipe ? NOIR : base.couleur || "#39433d").slice(1) + ".png?v=2";
   // L'équipe voit toujours dans quel élevage elle saisit.
   $("#tete").innerHTML = (retour ? '<button class="retour" type="button">‹ ' + (equipe && retour === "/" ? "Élevages" : "Retour") + "</button>" : "") + "<h1>" + (e && titre !== e.nom ? '<span class="ou">' + esc(e.nom) + "</span>" : "") + esc(titre) + "</h1>";
   if (retour) $(".retour").onclick = () => aller(retour);
