@@ -28,22 +28,22 @@ jobs:
           <circle cx="196" cy="240" r="21" fill="#fbf1ea"/>
           <circle cx="316" cy="240" r="21" fill="#4a1810"/>
           <g transform="translate(442 196) scale(1.12) translate(-432 -196)">
-          <path d="M418 178h28l10 34h14a16 16 0 0 1 16 16v92a16 16 0 0 1-16 16h-76a16 16 0 0 1-16-16v-92a16 16 0 0 1 16-16h14z" fill="#ffbe3d" stroke="#9b2c1a" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M418 178h28l10 34h14a16 16 0 0 1 16 16v92a16 16 0 0 1-16 16h-76a16 16 0 0 1-16-16v-92a16 16 0 0 1 16-16h14z" fill="#ffbe3d" stroke="#ffbe3d" stroke-width="12" stroke-linejoin="round"/>
           <circle cx="432" cy="196" r="8" fill="#4a1810"/>
           <path d="M406 276l19 20 34-40" fill="none" stroke="#4a1810" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
           </g>
           </g>
           </svg>'''
           for h in "1a1a1a 39433d 1d4a36 f2c200 1f4e9c 6b2fa0 b34700 b0246b 0b6e75 6b4423 7d1f2d 0b72b5".split():
-              s = svg.replace('fill="#9b2c1a"', 'fill="#' + h + '"').replace('stroke="#9b2c1a"', 'stroke="#' + ("4a1810" if h == "f2c200" else h) + '"')
+              s = svg.replace('fill="#9b2c1a"', 'fill="#' + h + '"')
               subprocess.run(["rsvg-convert", "-w", "360", "-h", "360", "-o", "icone-" + h + ".png"], input=s.encode(), check=True)
           p = open("index.html", encoding="utf-8").read()
-          assert p.count('39433d.png"') == 2 and p.count('".png"') == 1
-          p = p.replace('39433d.png"', '39433d.png?v=2"').replace('".png"', '".png?v=2"')
+          assert p.count("?v=2") == 3
+          p = p.replace("?v=2", "?v=3")
           open("index.html", "w", encoding="utf-8").write(p)
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html icone-*.png
-          git commit -m "Icône tête de veau"
+          git commit -m "Icône : contour de la boucle"
           git push
