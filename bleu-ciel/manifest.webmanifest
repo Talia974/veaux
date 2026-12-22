@@ -1,0 +1,15 @@
+{
+ "name": "Mes veaux",
+ "short_name": "Mes veaux",
+ "display": "standalone",
+ "background_color": "#0b72b5",
+ "theme_color": "#0b72b5",
+ "icons": [
+  {
+   "src": "../icone-0b72b5.png",
+   "sizes": "360x360",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

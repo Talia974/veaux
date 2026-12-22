@@ -14,7 +14,7 @@ header h1{font-size:22px;line-height:1.2;margin:0;flex:1;overflow-wrap:anywhere}
 .retour{background:none;border:0;color:var(--sur);font-weight:600;padding:10px 12px 10px 0;min-height:48px}
 #etat{font-size:16px;font-weight:600;padding:10px 16px;background:var(--clair);width:100%;border:0;display:block;text-align:center}
 #etat.attente{background:#ffb454}#etat.erreur{background:#f7d0cb}
-main{padding:16px 16px 130px}
+main{padding:16px 16px 140px}
 .plein{width:100%;min-height:60px;border:0;border-radius:12px;background:var(--bande);color:var(--sur);font-weight:700;font-size:20px;padding:12px 16px}
 .lien{width:100%;min-height:52px;border:0;background:none;text-decoration:underline;color:var(--fonce);font-weight:600}
 label.q,.q{display:block;font-weight:700;margin:0 0 8px}
@@ -47,3 +47,29 @@ input[type=date]{-webkit-appearance:none;appearance:none}
 .bas{position:fixed;left:0;right:0;bottom:0;background:var(--fond);border-top:1px solid var(--trait);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .etape{color:var(--doux);font-weight:600;margin:0 0 16px}
 .msg{background:#fff;border-radius:14px;padding:20px}
+/* Bandeau du bas : maison, biberon, tête de vache */
+.onglets{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--trait);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.onglets button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px;border:0;background:none;color:var(--doux);font-size:13px;font-weight:600;padding:2px 0}
+.onglets .ico{display:flex;align-items:center;justify-content:center;width:64px;height:38px;border-radius:19px}
+.onglets svg{width:30px;height:30px}.onglets button:last-child svg{width:40px;height:36px}
+.onglets .actif{color:var(--fonce)}.onglets .actif .ico{background:var(--clair)}
+.credit{text-align:center;font-size:12px;color:var(--doux);margin:28px 0 0}
+/* Accueil */
+.plein.second{background:#fff;color:var(--fonce);border:2px solid var(--bande);margin-top:8px}
+.faire{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 6px}
+.faire h2{font-size:21px;margin:0}
+.rappel{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--doux);white-space:nowrap}
+#msgRappel:empty{display:none}
+.afaire .go{font-size:28px;color:var(--doux);padding:0 6px}
+.retard{color:var(--rouge);font-weight:700}
+.annonce{background:#d9f2e0;color:#1d5a2f;border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 14px}
+/* Interrupteur ON / OFF : gris et à gauche = désactivé, vert et à droite = activé */
+.bascule{position:relative;width:76px;height:38px;border:0;border-radius:19px;background:#9aa0a6;color:#fff;font-size:14px;font-weight:800;padding:0;transition:background .2s}
+.bascule .txt{position:absolute;top:0;bottom:0;right:11px;display:flex;align-items:center}
+.bascule .rond{position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.bascule[aria-checked=true]{background:#2e9e4f}.bascule[aria-checked=true] .txt{right:auto;left:12px}.bascule[aria-checked=true] .rond{left:42px}
+/* Seringue proposée pour un nouveau veau */
+.seringue{border-radius:12px;padding:12px 14px;margin:0 0 20px;font-size:16px}
+.seringue b{display:block;font-size:20px;margin-bottom:2px}
+.seringue.oui{background:#d9f2e0;color:#1d5a2f;border:2px solid #2e9e4f}
+.seringue.non{background:#fde2d4;color:#7a2a10;border:2px solid #c0502a}
