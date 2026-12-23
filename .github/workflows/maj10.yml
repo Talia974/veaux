@@ -1,0 +1,80 @@
+name: Mise a jour v10
+on:
+  push:
+    paths: [.github/workflows/maj10.yml]
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: python
+        run: |
+          import hashlib, json, os, re
+          h = lambda s: hashlib.sha256(s.encode()).hexdigest()[:16]
+          def patch(f, avant, apres, ops):
+              s = open(f, encoding="utf-8").read()
+              assert h(s) == avant, f + " : version en ligne inattendue"
+              l = s.split("\n")
+              for i1, i2, t in reversed(ops): l[i1:i2] = [] if t is None else t.split("\n")
+              s = "\n".join(l)
+              assert h(s) == apres, f + " : résultat inattendu"
+              open(f, "w", encoding="utf-8").write(s)
+          patch('app.js', '7fcdce689fec6ac0', 'cb38fe39c15b0d75', [
+            (176, 176, r'''  installee: () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+            // Éleveurs, appli installée : rappels activés d'office. Le téléphone exige un toucher avant de demander
+            // l'autorisation : la demande part donc au premier toucher dans l'appli. Jamais après un OFF choisi.
+            async auto() {
+              if (equipe || DEMO || this.attend || this.occupe || !base.cleRappel || !this.possible() || !this.installee()) return;
+              if (memoire.lire(cleRappel + ":off") || Notification.permission === "denied") return;
+              if (memoire.lire(cleRappel) && await this.abonnement()) return;
+              if (Notification.permission === "granted") return this.activer();
+              this.attend = true;
+              document.addEventListener("click", () => { this.attend = false; if (Notification.permission === "default" && !memoire.lire(cleRappel + ":off")) this.activer(); }, { once: true, capture: true });
+            },'''),
+            (179, 179, r'''    memoire.ecrire(cleRappel + ":off", on);'''),
+            (184, 184, r'''    if (!on) return this.activer();'''),
+            (186, 192, r'''      const s = await this.abonnement();
+                if (s) { await this.envoyer({ action: "desabonner", endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
+                memoire.ecrire(cleRappel, false); this.dessiner(false); this.dire("Rappels désactivés sur ce téléphone.");
+              } finally { this.occupe = false; }
+            },
+            async activer() {
+              if (this.occupe) return;
+              this.occupe = true; this.dire("");
+              try {'''),
+            (223, 224, r'''const RACINE = document.currentScript.src.replace(/app\.js.*$/, ""), SW = "sw.js?v=6";'''),
+            (290, 290, r'''  if (code) rappels.auto();'''),
+            (304, 305, r'''    if (p[2] === "soins" || (p[2] === "soin" && p[3] !== "nouveau" && (!veau(p[1]).soins[p[3]] || verrou(veau(p[1]).soins[p[3]])))) return listeSoins(p[1]);'''),
+            (313, 314, r'''// Bandeau du bas : tête de vache (les veaux), biberon (nouvelle naissance), stéthoscope (soin), balance (pesées, page d'arrivée)'''),
+            (317, 317, r'''  balance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M7 20.5h10M4.5 6.5h15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="4.2" r="1.6" fill="currentColor"/><path d="M5.5 7 2.6 13.4h5.8zM18.5 7l-2.9 6.4h5.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.6 13.4a2.9 2.4 0 0 0 5.8 0zM15.6 13.4a2.9 2.4 0 0 0 5.8 0z" fill="currentColor"/></svg>',
+            soin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.2H4.4v5.6a4.8 4.8 0 0 0 9.6 0V3.2h-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 13.6v1.8a4.9 4.9 0 0 0 9.8 0v-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="11.3" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>','''),
+            (321, 322, r'''  const h = location.hash.slice(2), veaux = /^(v\/|liste|e\/[^/]+\/liste)/.test(h), soin = /(^|\/)chercher\/soin$/.test(h);'''),
+            (323, 325, r'''  n.innerHTML = [["vache", "Mes veaux", versListe(), veaux], ["biberon", "Nouvelle naissance", versNaissance(), false], ["soin", "Soin", B() + "/chercher/soin", soin], ["balance", "Pesées", maison(), !veaux && !soin]]
+              .map(([i, nom, h, actif]) => '<button type="button" data-aller="' + esc(h) + '" class="' + i + (actif ? ' actif" aria-current="page"' : '"') + '><span class="ico">' + ICONES[i] + "</span>" + nom + "</button>").join("");'''),
+            (341, 342, r'''// Balance (page d'arrivée) : pesées du jour, puis pesée d'un autre veau'''),
+            (346, 348, r'''    '<div class="faire"><h2>À faire aujourd\'hui</h2>' + (equipe ? "" : '<span class="rappel">Rappels <button type="button" id="bascule" class="bascule" role="switch" aria-checked="false" aria-label="Rappels des pesées"><span class="txt">OFF</span><span class="rond"></span></button></span>') + '</div>' +'''),
+            (353, 354, None),
+            (412, 412, r'''// Soin enregistré avec le lien de l'équipe (noir) : fait par le vétérinaire. L'éleveur le voit sans pouvoir le changer.
+          const verrou = x => !equipe && x.par === "veto";
+          const parVeto = x => x.par === "veto" ? "🩺 Vétérinaire · " : "";'''),
+            (414, 415, r'''    (v.soins.map(x => esc(parVeto(x) + [x.motif, fr(x.date) + ageA(v, x.date), x.nature].filter(Boolean).join(", "))).join("\n") || "Aucun soin enregistré") + "</small></button>";'''),
+            (422, 423, r'''      '<button class="section" type="button" data-n="' + n + '"><b>' + esc(x.motif || "Soin") + "<span>" + (verrou(x) ? "🔒" : "Modifier") + "</span></b><small>" + esc(parVeto(x) + fr(x.date) + ageA(v, x.date)) + (x.nature ? "\n" + esc(x.nature) : "") + "</small></button>").join("") ||'''),
+            (425, 426, r'''  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => verrou(v.soins[b.dataset.n]) ? alert("Ce soin a été enregistré par le vétérinaire. Vous ne pouvez pas le modifier.") : aller("/v/" + id + "/soin/" + b.dataset.n));'''),
+            (436, 437, r'''  $("#sup").onclick = () => v.soins.some(verrou) ? alert("Ce veau a un soin enregistré par le vétérinaire : seul le vétérinaire peut le supprimer.") : aller("/v/" + id + "/supprimer");'''),
+            (537, 537, r'''      if (nouveauSoin && equipe) y.par = "veto";'''),
+          ])
+          patch('app.css', '9e0915d5f99abf27', '34d936ae12d9e9a2', [
+            (51, 54, r'''.onglets button{flex:1;min-width:0;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px;border:0;background:none;color:var(--doux);font-size:12px;font-weight:600;padding:2px 0}
+          .onglets .ico{display:flex;align-items:center;justify-content:center;width:58px;flex:none;height:38px;border-radius:19px}
+          .onglets svg{width:30px;height:30px}.onglets .vache svg{width:40px;height:36px}'''),
+          ])
+          patch('sw.js', 'c30e8413ad26b49f', '032f4361f6f6dc7d', [
+            (3, 4, r'''const CACHE = 'suivi-veaux-4';'''),
+          ])
+      - run: |
+          git rm -q .github/workflows/maj10.yml
+          git add -A
+          git -c user.name=Talia974 -c user.email=Talia974@users.noreply.github.com commit -qm "Soins du veto verrouilles, barre a 4 onglets, rappels d office"
+          git push
