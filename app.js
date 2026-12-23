@@ -174,22 +174,38 @@ const rappels = {
     memoire.ecrire(cleRappel, on); this.dessiner(on);
   },
   envoyer: async rappel => (await fetch(window.ADRESSE_CLASSEUR, { method: "POST", body: JSON.stringify({ code, rappel }) })).json(),
+  installee: () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+  // Éleveurs, appli installée : rappels activés d'office. Le téléphone exige un toucher avant de demander
+  // l'autorisation : la demande part donc au premier toucher dans l'appli. Jamais après un OFF choisi.
+  async auto() {
+    if (equipe || DEMO || this.attend || this.occupe || !base.cleRappel || !this.possible() || !this.installee()) return;
+    if (memoire.lire(cleRappel + ":off") || Notification.permission === "denied") return;
+    if (memoire.lire(cleRappel) && await this.abonnement()) return;
+    if (Notification.permission === "granted") return this.activer();
+    this.attend = true;
+    document.addEventListener("click", () => { this.attend = false; if (Notification.permission === "default" && !memoire.lire(cleRappel + ":off")) this.activer(); }, { once: true, capture: true });
+  },
   async basculer() {
     if (this.occupe) return;
     const on = $("#bascule").getAttribute("aria-checked") === "true";
+    memoire.ecrire(cleRappel + ":off", on);
     if (DEMO) { memoire.ecrire(cleRappel, !on); return this.dessiner(!on); }
     if (!this.possible()) return this.dire(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone
       ? "Sur iPhone : ajoutez d'abord l'appli à l'écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »), ouvrez-la depuis son icône, puis activez les rappels."
       : "Ce téléphone ou ce navigateur ne permet pas les rappels.");
     if (!on && !base.cleRappel) return this.dire("Les rappels ne sont pas encore prêts. Réessayez dans un moment, avec du réseau.");
+    if (!on) return this.activer();
     this.occupe = true; this.dire("");
     try {
-      if (on) {
-        const s = await this.abonnement();
-        if (s) { await this.envoyer({ action: "desabonner", endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
-        memoire.ecrire(cleRappel, false); this.dessiner(false); this.dire("Rappels désactivés sur ce téléphone.");
-        return;
-      }
+      const s = await this.abonnement();
+      if (s) { await this.envoyer({ action: "desabonner", endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
+      memoire.ecrire(cleRappel, false); this.dessiner(false); this.dire("Rappels désactivés sur ce téléphone.");
+    } finally { this.occupe = false; }
+  },
+  async activer() {
+    if (this.occupe) return;
+    this.occupe = true; this.dire("");
+    try {
       // La demande d'autorisation doit venir tout de suite après le toucher (iPhone).
       if (await Notification.requestPermission() !== "granted") return this.dire("Les notifications sont refusées. Autorisez-les dans les réglages du téléphone (Notifications), puis réessayez.");
       const reg = await navigator.serviceWorker.getRegistration(RACINE) || await navigator.serviceWorker.ready;
@@ -221,7 +237,7 @@ function tete(titre, retour) {
 const NOIR = "#1a1a1a"; // couleur de l'équipe
 // Chaque couleur a sa page (dossier), qui porte l'icône de cette couleur : l'iPhone lit l'icône dans la page, au chargement.
 const PAGES = { "#1a1a1a": "noir", "#1d4a36": "vert", "#f2c200": "jaune", "#1f4e9c": "bleu", "#6b2fa0": "violet", "#b34700": "orange", "#b0246b": "rose", "#0b6e75": "turquoise", "#6b4423": "marron", "#7d1f2d": "bordeaux", "#0b72b5": "bleu-ciel" };
-const RACINE = document.currentScript.src.replace(/app\.js.*$/, ""), SW = "sw.js?v=5";
+const RACINE = document.currentScript.src.replace(/app\.js.*$/, ""), SW = "sw.js?v=6";
 // Passe à la page de la bonne couleur. Jamais pendant une saisie.
 function placer() {
   const page = PAGES[equipe ? NOIR : base.couleur], sw = navigator.serviceWorker?.controller;
@@ -288,6 +304,7 @@ function afficher() {
   $(".bas")?.remove(); $(".onglets")?.remove();
   ecran();
   if (code && (!equipe || ici) && !$(".bas") && (DEMO || /^https:\/\//.test(window.ADRESSE_CLASSEUR || ""))) barre();
+  if (code) rappels.auto();
 }
 function ecran() {
   if (!code) { tete("Mes veaux"); $("#page").innerHTML = '<div class="msg">Ce lien est incomplet. Ouvrez l\'appli avec le lien reçu pour votre élevage.</div>'; $("#etat").hidden = true; return; }
@@ -302,7 +319,7 @@ function ecran() {
   if (p[0] === "v" && veau(p[1])) {
     if (p[2] === "supprimer") return ecranSupprimer(p[1]);
     if (p[2] === "pesees") return choixPesee(p[1]);
-    if (p[2] === "soins" || (p[2] === "soin" && p[3] !== "nouveau" && !veau(p[1]).soins[p[3]])) return listeSoins(p[1]);
+    if (p[2] === "soins" || (p[2] === "soin" && p[3] !== "nouveau" && (!veau(p[1]).soins[p[3]] || verrou(veau(p[1]).soins[p[3]])))) return listeSoins(p[1]);
     if (p[2] === "soin") return formulaire(p[1], "soin", false, p[3], p[4] === "m");
     return SECTIONS[p[2]] ? formulaire(p[1], p[2], p[3] === "suite", undefined, p[3] === "m") : fiche(p[1]);
   }
@@ -311,18 +328,20 @@ function ecran() {
   accueil();
 }
 
-// Bandeau du bas : maison (accueil), biberon (nouvelle naissance), tête de vache (les veaux)
+// Bandeau du bas : tête de vache (les veaux), biberon (nouvelle naissance), stéthoscope (soin), balance (pesées, page d'arrivée)
 const ICONES = {
   maison: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3.8l9 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 9.6v10.2h4.6v-6h3.6v6h4.6V9.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
   biberon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 2.2h2.8l.7 3.4H9.9z" fill="currentColor"/><rect x="8.2" y="5.6" width="7.6" height="2.6" rx="1" fill="currentColor"/><path d="M9 8.2h6c.9 1 1.4 2.3 1.4 3.6v7.6a2.4 2.4 0 0 1-2.4 2.4h-4a2.4 2.4 0 0 1-2.4-2.4v-7.6c0-1.3.5-2.6 1.4-3.6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 13h3.2M8.6 16.2h3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  balance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M7 20.5h10M4.5 6.5h15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="4.2" r="1.6" fill="currentColor"/><path d="M5.5 7 2.6 13.4h5.8zM18.5 7l-2.9 6.4h5.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.6 13.4a2.9 2.4 0 0 0 5.8 0zM15.6 13.4a2.9 2.4 0 0 0 5.8 0z" fill="currentColor"/></svg>',
+  soin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.2H4.4v5.6a4.8 4.8 0 0 0 9.6 0V3.2h-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 13.6v1.8a4.9 4.9 0 0 0 9.8 0v-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="11.3" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   // la tête de veau de l'icône de l'appli
   vache: '<svg viewBox="40 60 470 420" aria-hidden="true"><g transform="translate(256 262) scale(.87) translate(-262 -262)"><path d="M166 178C122 128 58 124 24 158c10 62 72 96 140 80z" fill="#fbf1ea" stroke="#4a1810" stroke-width="6"/><path d="M150 192c-32-28-66-34-92-24 14 32 50 48 94 44z" fill="#eeb49c"/><path d="M346 178c44-50 108-54 142-20-10 62-72 96-140 80z" fill="#fbf1ea" stroke="#4a1810" stroke-width="6"/><path d="M256 88c78 0 120 46 116 116-2 52-20 94-27 142-6 56-42 92-89 92s-83-36-89-92c-7-48-25-90-27-142-4-70 38-116 116-116z" fill="#fbf1ea" stroke="#4a1810" stroke-width="6"/><path d="M236 89c-66 6-100 50-96 115 1 34 9 63 17 92 48 8 84-20 88-66 4-48-26-84-9-141z" fill="#4a1810"/><ellipse cx="256" cy="366" rx="104" ry="74" fill="#eeb49c"/><ellipse cx="217" cy="356" rx="14" ry="18" fill="#4a1810"/><ellipse cx="295" cy="356" rx="14" ry="18" fill="#4a1810"/><path d="M226 402q30 20 60 0" fill="none" stroke="#4a1810" stroke-width="11" stroke-linecap="round"/><circle cx="196" cy="240" r="21" fill="#fbf1ea"/><circle cx="316" cy="240" r="21" fill="#4a1810"/><g transform="translate(442 196) scale(1.12) translate(-432 -196)"><path d="M418 178h28l10 34h14a16 16 0 0 1 16 16v92a16 16 0 0 1-16 16h-76a16 16 0 0 1-16-16v-92a16 16 0 0 1 16-16h14z" fill="#ffbe3d" stroke="#4a1810" stroke-width="12" stroke-linejoin="round"/><circle cx="432" cy="196" r="8" fill="#4a1810"/></g></g></svg>'
 };
 function barre() {
-  const h = location.hash.slice(2), veaux = /^(v\/|liste|e\/[^/]+\/liste)/.test(h);
+  const h = location.hash.slice(2), veaux = /^(v\/|liste|e\/[^/]+\/liste)/.test(h), soin = /(^|\/)chercher\/soin$/.test(h);
   const n = document.createElement("nav"); n.className = "onglets"; n.setAttribute("aria-label", "Menu");
-  n.innerHTML = [["maison", "Accueil", maison(), !veaux], ["biberon", "Naissance", versNaissance(), false], ["vache", "Mes veaux", versListe(), veaux]]
-    .map(([i, nom, h, actif]) => '<button type="button" data-aller="' + esc(h) + '"' + (actif ? ' class="actif" aria-current="page"' : "") + '><span class="ico">' + ICONES[i] + "</span>" + nom + "</button>").join("");
+  n.innerHTML = [["vache", "Mes veaux", versListe(), veaux], ["biberon", "Nouvelle naissance", versNaissance(), false], ["soin", "Soin", B() + "/chercher/soin", soin], ["balance", "Pesées", maison(), !veaux && !soin]]
+    .map(([i, nom, h, actif]) => '<button type="button" data-aller="' + esc(h) + '" class="' + i + (actif ? ' actif" aria-current="page"' : '"') + '><span class="ico">' + ICONES[i] + "</span>" + nom + "</button>").join("");
   document.body.append(n);
   n.querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.aller === versListe()) filtre = ""; aller(b.dataset.aller); });
 }
@@ -339,19 +358,17 @@ function choisirElevage() {
 
 const champRecherche = '<div class="recherche"><input id="r" type="search" inputmode="numeric" autocomplete="off" placeholder=" "><label for="r"><b>🔍 Retrouver un veau</b> (4 derniers chiffres du veau ou de la mère)</label></div><div id="liste"></div>';
 
-// Maison : soin, pesées du jour, pesée
+// Balance (page d'arrivée) : pesées du jour, puis pesée d'un autre veau
 function accueil() {
   tete(equipe ? ferme(ici).nom : base.elevage || "Mes veaux", equipe ? "/" : "");
   const l = peseesAFaire();
   $("#page").innerHTML = (annonce?.h === location.hash ? '<p class="annonce" role="status">' + esc(annonce.texte) + "</p>" : "") +
-    '<button class="plein" id="soin" type="button">🩺 Enregistrer un soin</button>' +
-    '<div class="faire"><h2>À faire aujourd\'hui</h2><span class="rappel">Rappels <button type="button" id="bascule" class="bascule" role="switch" aria-checked="false" aria-label="Rappels des pesées"><span class="txt">OFF</span><span class="rond"></span></button></span></div>' +
+    '<div class="faire"><h2>À faire aujourd\'hui</h2>' + (equipe ? "" : '<span class="rappel">Rappels <button type="button" id="bascule" class="bascule" role="switch" aria-checked="false" aria-label="Rappels des pesées"><span class="txt">OFF</span><span class="rond"></span></button></span>') + '</div>' +
     '<p class="aide" id="msgRappel" role="status"></p>' +
     (l.map(x => '<button class="veau afaire" type="button" data-id="' + esc(x.v.id) + '" data-s="' + x.s + '">' + boucle(x.v) + '<span class="t"><p><b>' + x.nom + '</b></p><p class="m">' +
       (x.retard ? '<span class="retard">En retard de ' + x.retard + (x.retard > 1 ? " jours" : " jour") + "</span> (prévue le " + fr(plusJours(x.v.dateNaissance, x.s === "pesee14" ? 14 : 28)) + ")" : "Aujourd'hui") +
       "</p></span><span class=\"go\">›</span></button>").join("") || '<p class="vide-liste">Aucune pesée à faire aujourd\'hui.</p>') +
     '<button class="plein second" id="pesee" type="button">⚖️ Enregistrer une pesée</button>';
-  $("#soin").onclick = () => aller(B() + "/chercher/soin");
   $("#pesee").onclick = () => aller(B() + "/chercher/pesee");
   document.querySelectorAll(".afaire").forEach(b => b.onclick = () => aller("/v/" + b.dataset.id + "/" + b.dataset.s + "/m"));
   rappels.montrer();
@@ -410,9 +427,12 @@ function cartePesees(v) {
       (p ? '<span class="kg">' + virgule(p) + " kg</span><u>Modifier</u>" : '<span class="ajout">+ Ajouter</span>') + "</button>";
   }).join("") + "</div>";
 }
+// Soin enregistré avec le lien de l'équipe (noir) : fait par le vétérinaire. L'éleveur le voit sans pouvoir le changer.
+const verrou = x => !equipe && x.par === "veto";
+const parVeto = x => x.par === "veto" ? "🩺 Vétérinaire · " : "";
 function carteSoins(v) {
   return '<button class="section" type="button" data-s="soins"><b>🩺 Soins<span>' + (v.soins.length ? "Voir ou ajouter" : "Ajouter") + "</span></b><small>" +
-    (v.soins.map(x => esc([x.motif, fr(x.date) + ageA(v, x.date), x.nature].filter(Boolean).join(", "))).join("\n") || "Aucun soin enregistré") + "</small></button>";
+    (v.soins.map(x => esc(parVeto(x) + [x.motif, fr(x.date) + ageA(v, x.date), x.nature].filter(Boolean).join(", "))).join("\n") || "Aucun soin enregistré") + "</small></button>";
 }
 function listeSoins(id) {
   const v = veau(id);
@@ -420,10 +440,10 @@ function listeSoins(id) {
   $("#page").innerHTML = '<div class="entete">' + boucle(v) + '<div><p class="n">' + esc(v.numVeau || "Pas encore bouclé") + "</p><p>" + depuis(v) + "</p></div></div>" +
     '<button class="plein" type="button" id="as">+ Ajouter un soin</button><div style="height:18px"></div>' +
     (v.soins.map((x, n) => ({ x, n })).sort((a, b) => (b.x.date || "").localeCompare(a.x.date || "")).map(({ x, n }) =>
-      '<button class="section" type="button" data-n="' + n + '"><b>' + esc(x.motif || "Soin") + "<span>Modifier</span></b><small>" + esc(fr(x.date) + ageA(v, x.date)) + (x.nature ? "\n" + esc(x.nature) : "") + "</small></button>").join("") ||
+      '<button class="section" type="button" data-n="' + n + '"><b>' + esc(x.motif || "Soin") + "<span>" + (verrou(x) ? "🔒" : "Modifier") + "</span></b><small>" + esc(parVeto(x) + fr(x.date) + ageA(v, x.date)) + (x.nature ? "\n" + esc(x.nature) : "") + "</small></button>").join("") ||
       '<p class="vide-liste">Aucun soin enregistré pour ce veau.</p>');
   $("#as").onclick = () => aller("/v/" + id + "/soin/nouveau");
-  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => aller("/v/" + id + "/soin/" + b.dataset.n));
+  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => verrou(v.soins[b.dataset.n]) ? alert("Ce soin a été enregistré par le vétérinaire. Vous ne pouvez pas le modifier.") : aller("/v/" + id + "/soin/" + b.dataset.n));
 }
 function fiche(id) {
   const v = veau(id);
@@ -434,7 +454,7 @@ function fiche(id) {
       : '<button class="plein noir" type="button" id="dc">Animal décédé</button>') +
     '<button class="lien rouge" type="button" id="sup">Supprimer ce veau, enregistré par erreur</button>';
   if ($("#dc")) $("#dc").onclick = () => aller("/v/" + id + "/mort");
-  $("#sup").onclick = () => aller("/v/" + id + "/supprimer");
+  $("#sup").onclick = () => v.soins.some(verrou) ? alert("Ce veau a un soin enregistré par le vétérinaire : seul le vétérinaire peut le supprimer.") : aller("/v/" + id + "/supprimer");
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => aller("/v/" + id + "/" + b.dataset.s));
 }
 
@@ -535,6 +555,7 @@ function formulaire(id, s, suite, rang, m) {
     }
     if (soin) {
       const y = { ...origine, ...patch };
+      if (nouveauSoin && equipe) y.par = "veto";
       if (!y.motif && !y.nature) return refuser('[data-champ="motif"]', "Indiquez pourquoi ce soin a été fait.");
       if (m) annoncer("✓ Soin enregistré pour le veau " + court(veau(id)));
       return garderSoins(l => { if (nouveauSoin) l.push(y); else l[rang] = y; });

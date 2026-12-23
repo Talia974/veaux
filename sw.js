@@ -1,7 +1,7 @@
 // Garde l'appli sur le téléphone pour qu'elle s'ouvre sans réseau.
 // Avec du réseau, elle prend la version en ligne. Sans réseau, ou s'il est trop lent
 // (plus de 3 secondes), elle prend la version gardée sur le téléphone.
-const CACHE = 'suivi-veaux-3';
+const CACHE = 'suivi-veaux-4';
 const FICHIERS = ['./', 'noir/', 'vert/', 'jaune/', 'bleu/', 'violet/', 'orange/', 'rose/', 'turquoise/', 'marron/', 'bordeaux/', 'bleu-ciel/', 'app.css', 'app.js', 'config.js'];
 
 self.addEventListener('install', e => {
